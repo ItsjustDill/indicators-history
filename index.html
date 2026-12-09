@@ -1,0 +1,870 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>10-Column Multi-Row Input Grid</title>
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- Google Fonts: Inter -->
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+    <style>
+        body {
+            font-family: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
+            overflow-x: hidden;
+            margin: 0;
+            background-color: #f1f5f9;
+        }
+        /* Strict 10-column side-by-side grid with zero horizontal overflow */
+        .ten-col-grid {
+            display: grid;
+            grid-template-columns: repeat(10, minmax(0, 1fr));
+            gap: 3px;
+            width: 100%;
+            box-sizing: border-box;
+        }
+        .col-card {
+            background: #ffffff;
+            border: 1px solid #cbd5e1;
+            border-radius: 5px;
+            padding: 3px;
+            display: flex;
+            flex-direction: column;
+            gap: 2px;
+            min-width: 0;
+        }
+        .col-header-input {
+            width: 100%;
+            min-width: 0;
+            box-sizing: border-box;
+            text-align: center;
+            font-size: 11px;
+            font-weight: 700;
+            color: #0f172a;
+            background: #f8fafc;
+            border: 1px solid #94a3b8;
+            border-radius: 3px;
+            padding: 2px 3px;
+            margin-bottom: 2px;
+        }
+        .quick-entry-bar {
+            display: flex;
+            align-items: center;
+            gap: 2px;
+            padding: 2px;
+            margin-bottom: 3px;
+            background: #eef2ff;
+            border: 1px solid #c7d2fe;
+            border-radius: 3px;
+        }
+        .quick-entry-input {
+            flex: 1 1 0%;
+            min-width: 0;
+            width: 100%;
+            height: 20px;
+            box-sizing: border-box;
+            font-size: 10px;
+            font-weight: 500;
+            color: #1e1b4b;
+            background: #ffffff;
+            border: 1px solid #a5b4fc;
+            border-radius: 3px;
+            padding: 0 3px;
+        }
+        .quick-entry-input:focus {
+            outline: none;
+            border-color: #4f46e5;
+        }
+        .row-item {
+            display: flex;
+            align-items: center;
+            gap: 2px;
+            min-width: 0;
+            width: 100%;
+        }
+        .row-label {
+            font-size: 9px;
+            font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+            font-weight: 600;
+            color: #475569;
+            white-space: nowrap;
+            flex-shrink: 0;
+            width: 26px;
+            text-align: right;
+            user-select: none;
+        }
+        .split-box-group {
+            flex: 1 1 0%;
+            min-width: 0;
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 2px;
+        }
+        .row-input {
+            min-width: 0;
+            width: 100%;
+            height: 20px;
+            box-sizing: border-box;
+            font-size: 10px;
+            color: #1e293b;
+            background: #ffffff;
+            border: 1px solid #cbd5e1;
+            border-radius: 3px;
+            padding: 0 3px;
+        }
+        .row-display {
+            min-width: 0;
+            width: 100%;
+            height: 20px;
+            box-sizing: border-box;
+            font-size: 10px;
+            font-weight: 500;
+            color: #0f172a;
+            background: #f8fafc;
+            border: 1px solid #cbd5e1;
+            border-radius: 3px;
+            padding: 0 3px;
+            line-height: 18px;
+            white-space: nowrap;
+            overflow: hidden;
+            text-overflow: ellipsis;
+            user-select: all;
+        }
+        .row-display:not(:empty) {
+            background: #eef2ff;
+            border-color: #c7d2fe;
+            color: #1e1b4b;
+        }
+        .row-input:focus, .col-header-input:focus {
+            outline: none;
+            border-color: #4f46e5;
+            background: #ffffff;
+        }
+        .paste-btn {
+            height: 20px;
+            padding: 0 4px;
+            font-size: 9px;
+            font-weight: 500;
+            color: #334155;
+            background: #f1f5f9;
+            border: 1px solid #cbd5e1;
+            border-radius: 3px;
+            flex-shrink: 0;
+            cursor: pointer;
+            line-height: 18px;
+        }
+        .paste-btn:hover {
+            background: #eef2ff;
+            color: #4338ca;
+            border-color: #a5b4fc;
+        }
+        .clear-row-btn {
+            height: 20px;
+            padding: 0 3px;
+            font-size: 9px;
+            font-weight: 600;
+            color: #94a3b8;
+            background: #f8fafc;
+            border: 1px solid #cbd5e1;
+            border-radius: 3px;
+            flex-shrink: 0;
+            cursor: pointer;
+            line-height: 18px;
+        }
+        .clear-row-btn:hover {
+            background: #ffe4e6;
+            color: #e11d48;
+            border-color: #fda4af;
+        }
+    </style>
+</head>
+<body class="bg-slate-100 text-slate-800 min-h-screen flex flex-col overflow-x-hidden">
+
+    <!-- Compact Top Navigation & Utility Bar -->
+    <header class="bg-white border-b border-slate-200 sticky top-0 z-30 shadow-2xs">
+        <div class="w-full px-2 py-1.5 flex items-center justify-between gap-2">
+            <div class="flex items-center gap-2 min-w-0">
+                <div class="bg-indigo-600 text-white p-1 rounded-md shrink-0">
+                    <svg xmlns="http://www.w3.org/2000/svg" class="h-3.5 w-3.5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+                        <path stroke-linecap="round" stroke-linejoin="round" d="M4 6h16M4 10h16M4 14h16M4 18h16" />
+                    </svg>
+                </div>
+                <div class="flex items-baseline gap-2 truncate">
+                    <h1 class="text-xs sm:text-sm font-bold text-slate-900 truncate">10-Column Compact Grid</h1>
+                    <span class="hidden md:inline text-[11px] text-slate-500">10 Columns &times; 50 Rows (a–ax) &bull; Auto-saved</span>
+                </div>
+            </div>
+
+            <!-- Action Controls -->
+            <div class="flex items-center gap-1.5 shrink-0">
+                <span id="saveIndicator" class="text-[11px] text-emerald-600 font-medium opacity-0 transition-opacity duration-300 mr-1">Saved</span>
+                <input type="file" id="importCsvInput" accept=".csv,text/csv" class="hidden" />
+                <button id="importCsvBtn" type="button" class="inline-flex items-center gap-1 px-2 py-1 text-[11px] font-medium text-indigo-700 bg-indigo-50 border border-indigo-200 rounded-md hover:bg-indigo-100 active:bg-indigo-200 transition cursor-pointer">
+                    <svg xmlns="http://www.w3.org/2000/svg" class="h-3 w-3" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+                        <path stroke-linecap="round" stroke-linejoin="round" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-8l-4-4m0 0L8 8m4-4v12" />
+                    </svg>
+                    Import CSV
+                </button>
+                <button id="exportCsvBtn" type="button" class="inline-flex items-center gap-1 px-2 py-1 text-[11px] font-medium text-emerald-700 bg-emerald-50 border border-emerald-200 rounded-md hover:bg-emerald-100 active:bg-emerald-200 transition cursor-pointer">
+                    <svg xmlns="http://www.w3.org/2000/svg" class="h-3 w-3" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+                        <path stroke-linecap="round" stroke-linejoin="round" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-4l-4 4m0 0l-4-4m4 4V4" />
+                    </svg>
+                    Export CSV
+                </button>
+                <button id="exportJsonBtn" type="button" class="inline-flex items-center gap-1 px-2 py-1 text-[11px] font-medium text-slate-700 bg-white border border-slate-300 rounded-md hover:bg-slate-50 active:bg-slate-100 transition cursor-pointer">
+                    <svg xmlns="http://www.w3.org/2000/svg" class="h-3 w-3 text-slate-500" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+                        <path stroke-linecap="round" stroke-linejoin="round" d="M8 5H6a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2v-1M8 5a2 2 0 002 2h2a2 2 0 002-2M8 5a2 2 0 012-2h2a2 2 0 012 2m0 0h2a2 2 0 012 2v3m2 4H10m0 0l3-3m-3 3l3 3" />
+                    </svg>
+                    Copy JSON
+                </button>
+                <button id="clearAllBtn" type="button" class="inline-flex items-center gap-1 px-2 py-1 text-[11px] font-medium text-rose-600 bg-rose-50 border border-rose-200 rounded-md hover:bg-rose-100 active:bg-rose-200 transition cursor-pointer">
+                    <svg xmlns="http://www.w3.org/2000/svg" class="h-3 w-3" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+                        <path stroke-linecap="round" stroke-linejoin="round" d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16" />
+                    </svg>
+                    Clear All
+                </button>
+            </div>
+        </div>
+    </header>
+
+    <!-- Toast Notification Container (Replaces alert/confirm) -->
+    <div id="toastContainer" class="fixed bottom-3 right-3 z-50 flex flex-col gap-1.5 pointer-events-none"></div>
+
+    <!-- Confirmation Modal for Clear All -->
+    <div id="confirmModal" class="fixed inset-0 z-50 hidden items-center justify-center bg-slate-900/50 backdrop-blur-xs p-4">
+        <div class="bg-white rounded-xl max-w-sm w-full p-6 shadow-xl border border-slate-200">
+            <h3 class="text-base font-bold text-slate-900">Clear all entries?</h3>
+            <p class="text-sm text-slate-600 mt-1.5">This will reset all 10 column headers back to "Name 1–10" and empty all 500 input fields.</p>
+            <div class="mt-5 flex justify-end gap-2">
+                <button id="cancelClearBtn" type="button" class="px-4 py-2 text-sm font-medium text-slate-700 bg-slate-100 hover:bg-slate-200 rounded-lg transition">Cancel</button>
+                <button id="confirmClearBtn" type="button" class="px-4 py-2 text-sm font-medium text-white bg-rose-600 hover:bg-rose-700 rounded-lg transition">Yes, Clear All</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Main Full-Width Single-Screen 10-Column Grid Area -->
+    <main class="flex-1 w-full p-1 sm:p-1.5 overflow-x-hidden">
+        <!-- 10-Column CSS Grid Container (Fits 100% viewport width, never wraps downward) -->
+        <div id="columnsWrapper" class="ten-col-grid"></div>
+    </main>
+
+    <script>
+        (function () {
+            const TOTAL_COLUMNS = 10;
+            const TOTAL_ROWS = 50;
+            const ROW_LETTERS = Array.from({ length: TOTAL_ROWS }, (_, i) => {
+                if (i < 26) return String.fromCharCode(97 + i);
+                return 'a' + String.fromCharCode(97 + (i - 26));
+            });
+            const STORAGE_KEY = 'ten_col_compact_grid_v1';
+            const CLIPBOARD_CACHE_KEY = 'ten_col_last_clipboard_v1';
+
+            const columnsWrapper = document.getElementById('columnsWrapper');
+            const saveIndicator = document.getElementById('saveIndicator');
+            const toastContainer = document.getElementById('toastContainer');
+            const confirmModal = document.getElementById('confirmModal');
+            const importCsvInput = document.getElementById('importCsvInput');
+            const importCsvBtn = document.getElementById('importCsvBtn');
+            const exportCsvBtn = document.getElementById('exportCsvBtn');
+            const exportJsonBtn = document.getElementById('exportJsonBtn');
+            const clearAllBtn = document.getElementById('clearAllBtn');
+            const cancelClearBtn = document.getElementById('cancelClearBtn');
+            const confirmClearBtn = document.getElementById('confirmClearBtn');
+
+            let saveTimeout = null;
+            let cachedClipboardText = '';
+            let clipboardPermissionGranted = false;
+
+            function safeGetItem(key) {
+                try {
+                    return window.localStorage.getItem(key);
+                } catch (e) {
+                    return null;
+                }
+            }
+
+            function safeSetItem(key, val) {
+                try {
+                    window.localStorage.setItem(key, val);
+                } catch (e) {
+                    // Ignore sandboxed storage restrictions
+                }
+            }
+
+            function safeRemoveItem(key) {
+                try {
+                    window.localStorage.removeItem(key);
+                } catch (e) {
+                    // Ignore sandboxed storage restrictions
+                }
+            }
+
+            cachedClipboardText = safeGetItem(CLIPBOARD_CACHE_KEY) || '';
+
+            document.addEventListener('copy', () => {
+                const selected = window.getSelection()?.toString();
+                if (selected) {
+                    cachedClipboardText = selected;
+                    safeSetItem(CLIPBOARD_CACHE_KEY, cachedClipboardText);
+                }
+            });
+
+            document.addEventListener('paste', (e) => {
+                const pasted = e.clipboardData?.getData('text');
+                if (pasted !== undefined && pasted !== '') {
+                    cachedClipboardText = pasted;
+                    safeSetItem(CLIPBOARD_CACHE_KEY, cachedClipboardText);
+                }
+            });
+
+            function showToast(message, type = 'info') {
+                if (!toastContainer) return;
+                const toast = document.createElement('div');
+                const bgColors = {
+                    info: 'bg-slate-800 text-white',
+                    success: 'bg-emerald-600 text-white',
+                    warning: 'bg-amber-600 text-white',
+                    error: 'bg-rose-600 text-white'
+                };
+                toast.className = `${bgColors[type] || bgColors.info} px-3 py-2 rounded-lg shadow-lg text-xs font-medium transition-all duration-300 transform translate-y-2 opacity-0 max-w-xs`;
+                toast.textContent = message;
+                toastContainer.appendChild(toast);
+
+                requestAnimationFrame(() => {
+                    toast.classList.remove('translate-y-2', 'opacity-0');
+                });
+
+                setTimeout(() => {
+                    toast.classList.add('opacity-0', 'translate-y-2');
+                    setTimeout(() => toast.remove(), 300);
+                }, 3000);
+            }
+
+            function loadSavedState() {
+                try {
+                    const raw = safeGetItem(STORAGE_KEY);
+                    return raw ? JSON.parse(raw) : { headers: {}, values: {} };
+                } catch (e) {
+                    return { headers: {}, values: {} };
+                }
+            }
+
+            function saveCurrentState() {
+                const state = { headers: {}, values: {} };
+                document.querySelectorAll('[data-col-header]').forEach((input) => {
+                    state.headers[input.dataset.colHeader] = input.value;
+                });
+                document.querySelectorAll('[data-cell-id]').forEach((input) => {
+                    if (input.value !== '') {
+                        state.values[input.dataset.cellId] = input.value;
+                    }
+                });
+
+                safeSetItem(STORAGE_KEY, JSON.stringify(state));
+                if (saveIndicator) {
+                    saveIndicator.classList.remove('opacity-0');
+                    clearTimeout(saveTimeout);
+                    saveTimeout = setTimeout(() => {
+                        saveIndicator.classList.add('opacity-0');
+                    }, 1200);
+                }
+            }
+
+            async function handlePasteClick(targetInput, btnElement) {
+                let pastedText = null;
+
+                let canUseAsyncClipboard = clipboardPermissionGranted;
+                if (!canUseAsyncClipboard && navigator.permissions && navigator.permissions.query) {
+                    try {
+                        const perm = await navigator.permissions.query({ name: 'clipboard-read' });
+                        if (perm.state === 'granted') {
+                            canUseAsyncClipboard = true;
+                            clipboardPermissionGranted = true;
+                        }
+                    } catch (e) {}
+                }
+
+                if (canUseAsyncClipboard && navigator.clipboard && navigator.clipboard.readText) {
+                    try {
+                        pastedText = await navigator.clipboard.readText();
+                        cachedClipboardText = pastedText;
+                        safeSetItem(CLIPBOARD_CACHE_KEY, pastedText);
+                    } catch (e) {}
+                }
+
+                if (pastedText === null) {
+                    const tempInput = document.createElement('textarea');
+                    tempInput.style.position = 'fixed';
+                    tempInput.style.left = '-9999px';
+                    tempInput.style.opacity = '0';
+                    document.body.appendChild(tempInput);
+                    tempInput.focus();
+                    try {
+                        const ok = document.execCommand('paste');
+                        if (ok && tempInput.value) {
+                            pastedText = tempInput.value;
+                            cachedClipboardText = pastedText;
+                            safeSetItem(CLIPBOARD_CACHE_KEY, pastedText);
+                        }
+                    } catch (e) {}
+                    document.body.removeChild(tempInput);
+                }
+
+                if (pastedText === null && cachedClipboardText) {
+                    pastedText = cachedClipboardText;
+                }
+
+                if (pastedText === null && navigator.clipboard && navigator.clipboard.readText) {
+                    try {
+                        pastedText = await navigator.clipboard.readText();
+                        clipboardPermissionGranted = true;
+                        cachedClipboardText = pastedText;
+                        safeSetItem(CLIPBOARD_CACHE_KEY, pastedText);
+                    } catch (err) {
+                        targetInput.focus();
+                        targetInput.select();
+                        showToast('Press Ctrl+V (or Cmd+V) once — future Paste clicks will auto-fill!', 'warning');
+                        return;
+                    }
+                }
+
+                if (pastedText !== null) {
+                    targetInput.value = pastedText;
+                    targetInput.dispatchEvent(new Event('input', { bubbles: true }));
+                    targetInput.focus();
+
+                    const originalText = btnElement.textContent;
+                    btnElement.textContent = '✓';
+                    btnElement.style.backgroundColor = '#d1fae5';
+                    btnElement.style.color = '#047857';
+                    btnElement.style.borderColor = '#6ee7b7';
+                    setTimeout(() => {
+                        btnElement.textContent = originalText;
+                        btnElement.style.backgroundColor = '';
+                        btnElement.style.color = '';
+                        btnElement.style.borderColor = '';
+                    }, 900);
+                } else {
+                    targetInput.focus();
+                    targetInput.select();
+                    showToast('Press Ctrl+V (or Cmd+V) once to cache your clipboard text.', 'info');
+                }
+            }
+
+            /**
+             * Inserts new text into row 1 ('a') of a column and shifts all existing rows down by 1
+             * (a -> b, b -> c, ..., aw -> ax), updating both input and live display boxes.
+             */
+            function pushTextAndShiftColumn(col, newValue) {
+                const trimmed = newValue.trim();
+                if (!trimmed) return;
+
+                // Shift from bottom (index 49) up to index 1
+                for (let i = TOTAL_ROWS - 1; i >= 1; i--) {
+                    const prevCellId = `N${col}-${ROW_LETTERS[i - 1]}`;
+                    const currCellId = `N${col}-${ROW_LETTERS[i]}`;
+                    const prevInput = document.getElementById(`input_${prevCellId}`);
+                    const currInput = document.getElementById(`input_${currCellId}`);
+                    const currDisplay = document.getElementById(`display_${currCellId}`);
+
+                    if (prevInput && currInput && currDisplay) {
+                        currInput.value = prevInput.value;
+                        currDisplay.textContent = prevInput.value;
+                        currDisplay.title = prevInput.value;
+                    }
+                }
+
+                // Set the first row ('a') to the newly added/pasted text
+                const firstCellId = `N${col}-${ROW_LETTERS[0]}`;
+                const firstInput = document.getElementById(`input_${firstCellId}`);
+                const firstDisplay = document.getElementById(`display_${firstCellId}`);
+                if (firstInput && firstDisplay) {
+                    firstInput.value = trimmed;
+                    firstDisplay.textContent = trimmed;
+                    firstDisplay.title = trimmed;
+                }
+
+                saveCurrentState();
+            }
+
+            function renderGrid() {
+                if (!columnsWrapper) return;
+                const savedState = loadSavedState();
+                columnsWrapper.innerHTML = '';
+
+                for (let col = 1; col <= TOTAL_COLUMNS; col++) {
+                    const colCard = document.createElement('section');
+                    colCard.className = 'col-card';
+
+                    const headerInput = document.createElement('input');
+                    headerInput.type = 'text';
+                    headerInput.dataset.colHeader = `col_${col}`;
+                    headerInput.value = (savedState.headers && savedState.headers[`col_${col}`] !== undefined)
+                        ? savedState.headers[`col_${col}`]
+                        : `Name ${col}`;
+                    headerInput.placeholder = `Name ${col}`;
+                    headerInput.setAttribute('aria-label', `Column ${col} Name`);
+                    headerInput.className = 'col-header-input';
+                    headerInput.addEventListener('input', saveCurrentState);
+                    colCard.appendChild(headerInput);
+
+                    // Top Quick-Entry Bar (Text box + Paste button above rows; shifts rows down on new entry)
+                    const quickBar = document.createElement('div');
+                    quickBar.className = 'quick-entry-bar';
+
+                    const quickInput = document.createElement('input');
+                    quickInput.type = 'text';
+                    quickInput.id = `quick_input_N${col}`;
+                    quickInput.dataset.quickCol = `${col}`;
+                    quickInput.placeholder = '+ Add / Paste';
+                    quickInput.title = `Type & press Enter, or Paste to insert at N${col}-a and shift down`;
+                    quickInput.setAttribute('aria-label', `Quick Add Column ${col}`);
+                    quickInput.autocomplete = 'off';
+                    quickInput.className = 'quick-entry-input';
+
+                    let isQuickPasting = false;
+
+                    // Trigger shift immediately when pasted directly into the top input box
+                    quickInput.addEventListener('paste', (e) => {
+                        isQuickPasting = true;
+                        const pasted = e.clipboardData?.getData('text');
+                        if (pasted !== undefined) {
+                            e.preventDefault();
+                            pushTextAndShiftColumn(col, pasted);
+                            quickInput.value = '';
+                        }
+                        setTimeout(() => { isQuickPasting = false; }, 50);
+                    });
+
+                    // Trigger shift when the Paste button fills the quick input or when Enter/blur occurs
+                    quickInput.addEventListener('input', () => {
+                        if (quickInput.dataset.fromPasteBtn === '1') {
+                            delete quickInput.dataset.fromPasteBtn;
+                            pushTextAndShiftColumn(col, quickInput.value);
+                            quickInput.value = '';
+                        }
+                    });
+
+                    quickInput.addEventListener('keydown', (e) => {
+                        if (e.key === 'Enter' && quickInput.value.trim() !== '') {
+                            e.preventDefault();
+                            pushTextAndShiftColumn(col, quickInput.value);
+                            quickInput.value = '';
+                        }
+                    });
+
+                    quickInput.addEventListener('change', () => {
+                        if (!isQuickPasting && quickInput.value.trim() !== '') {
+                            pushTextAndShiftColumn(col, quickInput.value);
+                            quickInput.value = '';
+                        }
+                    });
+
+                    const quickPasteBtn = document.createElement('button');
+                    quickPasteBtn.type = 'button';
+                    quickPasteBtn.id = `quick_paste_N${col}`;
+                    quickPasteBtn.dataset.quickPasteCol = `${col}`;
+                    quickPasteBtn.textContent = 'Paste';
+                    quickPasteBtn.title = `Paste into N${col}-a and shift existing rows down`;
+                    quickPasteBtn.className = 'paste-btn';
+                    quickPasteBtn.addEventListener('click', () => {
+                        quickInput.dataset.fromPasteBtn = '1';
+                        handlePasteClick(quickInput, quickPasteBtn);
+                    });
+
+                    quickBar.appendChild(quickInput);
+                    quickBar.appendChild(quickPasteBtn);
+                    colCard.appendChild(quickBar);
+
+                    ROW_LETTERS.forEach((letter) => {
+                        const cellId = `N${col}-${letter}`;
+                        const rowDiv = document.createElement('div');
+                        rowDiv.className = 'row-item';
+
+                        const label = document.createElement('label');
+                        label.htmlFor = `input_${cellId}`;
+                        label.textContent = cellId;
+                        label.title = cellId;
+                        label.className = 'row-label';
+
+                        const textInput = document.createElement('input');
+                        textInput.type = 'text';
+                        textInput.id = `input_${cellId}`;
+                        textInput.name = `input_${cellId}`;
+                        textInput.dataset.cellId = cellId;
+                        textInput.setAttribute('aria-label', `Input ${cellId}`);
+                        const initialVal = (savedState.values && savedState.values[cellId]) || '';
+                        textInput.value = initialVal;
+                        textInput.autocomplete = 'off';
+                        textInput.className = 'row-input';
+
+                        // Automation / UI.Vision-friendly live display element (id="display_N1-a", data-cell-display="N1-a")
+                        const displayBox = document.createElement('div');
+                        displayBox.id = `display_${cellId}`;
+                        displayBox.dataset.cellDisplay = cellId;
+                        displayBox.setAttribute('role', 'status');
+                        displayBox.setAttribute('aria-live', 'polite');
+                        displayBox.setAttribute('aria-label', `Display ${cellId}`);
+                        displayBox.textContent = initialVal;
+                        displayBox.title = initialVal;
+                        displayBox.className = 'row-display';
+
+                        textInput.addEventListener('input', () => {
+                            displayBox.textContent = textInput.value;
+                            displayBox.title = textInput.value;
+                            saveCurrentState();
+                        });
+
+                        const splitGroup = document.createElement('div');
+                        splitGroup.className = 'split-box-group';
+                        splitGroup.appendChild(textInput);
+                        splitGroup.appendChild(displayBox);
+
+                        const pasteBtn = document.createElement('button');
+                        pasteBtn.type = 'button';
+                        pasteBtn.id = `paste_${cellId}`;
+                        pasteBtn.dataset.pasteTarget = cellId;
+                        pasteBtn.textContent = 'Paste';
+                        pasteBtn.title = `Paste into ${cellId}`;
+                        pasteBtn.className = 'paste-btn';
+                        pasteBtn.addEventListener('click', () => handlePasteClick(textInput, pasteBtn));
+
+                        const clearRowBtn = document.createElement('button');
+                        clearRowBtn.type = 'button';
+                        clearRowBtn.id = `clear_${cellId}`;
+                        clearRowBtn.dataset.clearTarget = cellId;
+                        clearRowBtn.setAttribute('aria-label', `Clear ${cellId}`);
+                        clearRowBtn.textContent = '×';
+                        clearRowBtn.title = `Clear ${cellId}`;
+                        clearRowBtn.className = 'clear-row-btn';
+                        clearRowBtn.addEventListener('click', () => {
+                            textInput.value = '';
+                            displayBox.textContent = '';
+                            displayBox.title = '';
+                            saveCurrentState();
+                        });
+
+                        rowDiv.appendChild(label);
+                        rowDiv.appendChild(splitGroup);
+                        rowDiv.appendChild(pasteBtn);
+                        rowDiv.appendChild(clearRowBtn);
+                        colCard.appendChild(rowDiv);
+                    });
+
+                    columnsWrapper.appendChild(colCard);
+                }
+            }
+
+            /**
+             * Escapes a cell string safely for RFC-4180 CSV output.
+             */
+            function escapeCsvField(val) {
+                const str = val == null ? '' : String(val);
+                if (/[",\r\n]/.test(str)) {
+                    return `"${str.replace(/"/g, '""')}"`;
+                }
+                return str;
+            }
+
+            /**
+             * Parses a CSV string into a 2D array of rows and columns, handling quoted fields & newlines.
+             */
+            function parseCsvText(csvText) {
+                const rows = [];
+                let currentRow = [];
+                let currentField = '';
+                let inQuotes = false;
+
+                for (let i = 0; i < csvText.length; i++) {
+                    const ch = csvText[i];
+                    const nextCh = csvText[i + 1];
+
+                    if (inQuotes) {
+                        if (ch === '"' && nextCh === '"') {
+                            currentField += '"';
+                            i++;
+                        } else if (ch === '"') {
+                            inQuotes = false;
+                        } else {
+                            currentField += ch;
+                        }
+                    } else {
+                        if (ch === '"') {
+                            inQuotes = true;
+                        } else if (ch === ',') {
+                            currentRow.push(currentField);
+                            currentField = '';
+                        } else if (ch === '\r' && nextCh === '\n') {
+                            currentRow.push(currentField);
+                            rows.push(currentRow);
+                            currentRow = [];
+                            currentField = '';
+                            i++;
+                        } else if (ch === '\n' || ch === '\r') {
+                            currentRow.push(currentField);
+                            rows.push(currentRow);
+                            currentRow = [];
+                            currentField = '';
+                        } else {
+                            currentField += ch;
+                        }
+                    }
+                }
+                if (currentField !== '' || currentRow.length > 0) {
+                    currentRow.push(currentField);
+                    rows.push(currentRow);
+                }
+                return rows;
+            }
+
+            if (exportCsvBtn) {
+                exportCsvBtn.addEventListener('click', () => {
+                    const state = loadSavedState();
+                    const csvLines = [];
+
+                    // Row 0: Row Label header + 10 Column Headers
+                    const headerRow = ['Row'];
+                    for (let col = 1; col <= TOTAL_COLUMNS; col++) {
+                        const colName = (state.headers && state.headers[`col_${col}`] !== undefined)
+                            ? state.headers[`col_${col}`]
+                            : `Name ${col}`;
+                        headerRow.push(escapeCsvField(colName));
+                    }
+                    csvLines.push(headerRow.join(','));
+
+                    // Rows 1..50 (a..ax)
+                    ROW_LETTERS.forEach((letter) => {
+                        const rowCells = [escapeCsvField(letter)];
+                        for (let col = 1; col <= TOTAL_COLUMNS; col++) {
+                            const cellId = `N${col}-${letter}`;
+                            const val = (state.values && state.values[cellId]) || '';
+                            rowCells.push(escapeCsvField(val));
+                        }
+                        csvLines.push(rowCells.join(','));
+                    });
+
+                    const csvContent = csvLines.join('\r\n');
+                    const blob = new Blob([csvContent], { type: 'text/csv;charset=utf-8;' });
+                    const url = URL.createObjectURL(blob);
+                    const link = document.createElement('a');
+                    link.href = url;
+                    link.setAttribute('download', '10_column_grid_data.csv');
+                    document.body.appendChild(link);
+                    link.click();
+                    document.body.removeChild(link);
+                    URL.revokeObjectURL(url);
+                    showToast('Exported grid as 10_column_grid_data.csv!', 'success');
+                });
+            }
+
+            if (importCsvBtn && importCsvInput) {
+                importCsvBtn.addEventListener('click', () => {
+                    importCsvInput.value = '';
+                    importCsvInput.click();
+                });
+
+                importCsvInput.addEventListener('change', (e) => {
+                    const file = e.target.files && e.target.files[0];
+                    if (!file) return;
+
+                    const reader = new FileReader();
+                    reader.onload = (event) => {
+                        try {
+                            const text = String(event.target?.result || '');
+                            const parsedRows = parseCsvText(text).filter(r => r.some(cell => cell.trim() !== ''));
+                            if (parsedRows.length === 0) {
+                                showToast('CSV file is empty.', 'warning');
+                                return;
+                            }
+
+                            const newState = { headers: {}, values: {} };
+                            // Detect whether first column is a "Row" index column (exported format) or direct 10-column CSV
+                            const firstCell = (parsedRows[0][0] || '').trim().toLowerCase();
+                            const hasRowLabelCol = (firstCell === 'row' || firstCell === 'id' || firstCell === 'index') && parsedRows[0].length > TOTAL_COLUMNS;
+                            const colOffset = hasRowLabelCol ? 1 : 0;
+
+                            // Map header row
+                            const headerRow = parsedRows[0];
+                            for (let col = 1; col <= TOTAL_COLUMNS; col++) {
+                                const rawHeader = headerRow[col - 1 + colOffset];
+                                newState.headers[`col_${col}`] = (rawHeader !== undefined && rawHeader.trim() !== '')
+                                    ? rawHeader.trim()
+                                    : `Name ${col}`;
+                            }
+
+                            // Map data rows (up to 50 rows)
+                            const dataRows = parsedRows.slice(1, TOTAL_ROWS + 1);
+                            dataRows.forEach((rowArr, rowIdx) => {
+                                const letter = ROW_LETTERS[rowIdx];
+                                for (let col = 1; col <= TOTAL_COLUMNS; col++) {
+                                    const val = rowArr[col - 1 + colOffset];
+                                    if (val !== undefined && val !== '') {
+                                        newState.values[`N${col}-${letter}`] = val;
+                                    }
+                                }
+                            });
+
+                            safeSetItem(STORAGE_KEY, JSON.stringify(newState));
+                            renderGrid();
+                            showToast(`Imported ${dataRows.length} rows from CSV!`, 'success');
+                        } catch (err) {
+                            showToast('Failed to parse CSV file.', 'error');
+                        }
+                    };
+                    reader.readAsText(file);
+                });
+            }
+
+            if (exportJsonBtn) {
+                exportJsonBtn.addEventListener('click', () => {
+                    const state = loadSavedState();
+                    const jsonString = JSON.stringify(state, null, 2);
+                    const temp = document.createElement('textarea');
+                    temp.value = jsonString;
+                    temp.style.position = 'fixed';
+                    temp.style.left = '-9999px';
+                    document.body.appendChild(temp);
+                    temp.select();
+                    try {
+                        document.execCommand('copy');
+                        showToast('Copied all grid data as JSON!', 'success');
+                    } catch (e) {
+                        showToast('Unable to copy JSON.', 'error');
+                    }
+                    document.body.removeChild(temp);
+                });
+            }
+
+            if (clearAllBtn && confirmModal) {
+                clearAllBtn.addEventListener('click', () => {
+                    confirmModal.classList.remove('hidden');
+                    confirmModal.classList.add('flex');
+                });
+            }
+
+            if (cancelClearBtn && confirmModal) {
+                cancelClearBtn.addEventListener('click', () => {
+                    confirmModal.classList.add('hidden');
+                    confirmModal.classList.remove('flex');
+                });
+            }
+
+            if (confirmClearBtn && confirmModal) {
+                confirmClearBtn.addEventListener('click', () => {
+                    safeRemoveItem(STORAGE_KEY);
+                    renderGrid();
+                    confirmModal.classList.add('hidden');
+                    confirmModal.classList.remove('flex');
+                    showToast('All columns and rows cleared.', 'info');
+                });
+            }
+
+            if (document.readyState === 'loading') {
+                document.addEventListener('DOMContentLoaded', renderGrid);
+            } else {
+                renderGrid();
+            }
+        })();
+    </script>
+</body>
+</html>
